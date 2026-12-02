@@ -1,6 +1,14 @@
-import { describe, expect, it, vi } from "vitest";
+import { beforeEach, describe, expect, it, vi } from "vitest";
 import { createApiAuth } from "@/modules/auth/api/authService";
 import { createApiClient } from "@/shared/api/apiClient";
+import { identifyTrackingUser, resetTrackingOnLogout } from "@/shared/analytics/posthog";
+
+vi.mock("@/shared/analytics/posthog", () => ({
+    identifyTrackingUser: vi.fn(),
+    resetTrackingOnLogout: vi.fn(),
+}));
+
+beforeEach(() => vi.resetAllMocks());
 
 const user = {
     id: "remote-id",
@@ -39,6 +47,7 @@ describe("JWT authentication via HttpOnly cookies", () => {
         await expect(
             auth.register(user.email, "Password12345!"),
         ).resolves.toMatchObject({ role: "customer", name: "Tester" });
+        expect(identifyTrackingUser).toHaveBeenCalledWith(user.id);
         expect(fetch).toHaveBeenCalledWith(
             "/api/v1/auth/register",
             expect.objectContaining({
@@ -55,6 +64,8 @@ describe("JWT authentication via HttpOnly cookies", () => {
     it("logs in and reads /me without token headers", async () => {
         const { auth, fetch } = setup();
         await auth.login("customer", user.email, "Password12345!");
+        expect(identifyTrackingUser).toHaveBeenCalledWith(user.id);
+        vi.mocked(identifyTrackingUser).mockClear();
         expect(fetch).toHaveBeenCalledWith(
             "/api/v1/auth/login",
             expect.objectContaining({
@@ -67,6 +78,7 @@ describe("JWT authentication via HttpOnly cookies", () => {
         expect(await auth.currentUser("customer")).toMatchObject({
             id: user.id,
         });
+        expect(identifyTrackingUser).toHaveBeenCalledWith(user.id);
         expect(fetch).toHaveBeenLastCalledWith(
             "/api/v1/auth/me",
             expect.objectContaining({ headers: {}, credentials: "include" }),
@@ -80,6 +92,7 @@ describe("JWT authentication via HttpOnly cookies", () => {
         ]);
         expect(customer?.id).toBe(user.id);
         expect(backoffice).toBeNull();
+        expect(resetTrackingOnLogout).not.toHaveBeenCalled();
         expect(
             fetch.mock.calls.filter(([url]) => String(url).endsWith("/me")),
         ).toHaveLength(1);
@@ -107,6 +120,8 @@ describe("JWT authentication via HttpOnly cookies", () => {
         await expect(
             auth.login("backoffice", user.email, "Password12345!"),
         ).rejects.toMatchObject({ code: "FORBIDDEN" });
+        expect(identifyTrackingUser).not.toHaveBeenCalled();
+        expect(resetTrackingOnLogout).toHaveBeenCalledOnce();
         expect(fetch).toHaveBeenLastCalledWith(
             "/api/v1/auth/logout",
             expect.objectContaining({ method: "POST", credentials: "include" }),
@@ -120,6 +135,7 @@ describe("JWT authentication via HttpOnly cookies", () => {
         const { auth, fetch } = setup();
         await auth.googleNonce();
         await auth.google("google-id-token");
+        expect(identifyTrackingUser).toHaveBeenCalledWith(user.id);
         await auth.forgotPassword(user.email);
         await auth.resetPassword(user.email, "012345", "Password12345!");
         expect(fetch.mock.calls.map(([url]) => url)).toEqual(
@@ -140,6 +156,7 @@ describe("JWT authentication via HttpOnly cookies", () => {
     it("logout calls the backend and sends no body", async () => {
         const { auth, fetch } = setup();
         await auth.logout("customer");
+        expect(resetTrackingOnLogout).toHaveBeenCalledOnce();
         expect(fetch).toHaveBeenLastCalledWith(
             "/api/v1/auth/logout",
             expect.objectContaining({ method: "POST", credentials: "include" }),
@@ -174,5 +191,13 @@ describe("JWT authentication via HttpOnly cookies", () => {
         await expect(auth.logout("customer")).rejects.toMatchObject({
             code: "NETWORK",
         });
+        expect(resetTrackingOnLogout).not.toHaveBeenCalled();
+    });
+    it("keeps successful auth actions working when analytics throws", async () => {
+        const { auth } = setup();
+        vi.mocked(identifyTrackingUser).mockImplementation(() => { throw new Error("SDK failure"); });
+        vi.mocked(resetTrackingOnLogout).mockImplementation(() => { throw new Error("SDK failure"); });
+        await expect(auth.login("customer", user.email, "Password12345!")).resolves.toMatchObject({ id: user.id });
+        await expect(auth.logout("customer")).resolves.toBeUndefined();
     });
 });

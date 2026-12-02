@@ -4,6 +4,10 @@ import { mapApiUser, type ApiUser } from "@/modules/auth/model/api";
 import { belongsToPortal } from "@/modules/auth/model/permissions";
 import { ServiceError } from "@/shared/lib/errors";
 import type { ApiClient } from "@/shared/api/apiClient";
+import {
+    identifyTrackingUser,
+    resetTrackingOnLogout,
+} from "@/shared/analytics/posthog";
 
 interface AuthResponse {
     user: ApiUser;
@@ -14,6 +18,15 @@ export function createApiAuth(options: { api: ApiClient }): AuthService {
     const { api } = options;
     let generation = 0;
     let current: Promise<ApiUser> | undefined;
+
+    function syncTracking(userId?: string) {
+        try {
+            if (userId) identifyTrackingUser(userId);
+            else resetTrackingOnLogout();
+        } catch {
+            // Analytics must not turn a successful authentication action into an error.
+        }
+    }
 
     function clear() {
         generation++;
@@ -29,11 +42,13 @@ export function createApiAuth(options: { api: ApiClient }): AuthService {
                 authenticated: false,
             });
             api.invalidateCsrf();
+            syncTracking();
             throw new ServiceError(
                 "FORBIDDEN",
                 "Tài khoản không có quyền truy cập khu vực này.",
             );
         }
+        syncTracking(user.id);
         return user;
     }
     function me() {
@@ -76,6 +91,7 @@ export function createApiAuth(options: { api: ApiClient }): AuthService {
                 if (!belongsToPortal(user.role, portal)) {
                     return null;
                 }
+                syncTracking(user.id);
                 return observed === generation ? user : null;
             } catch (error) {
                 if (
@@ -94,6 +110,7 @@ export function createApiAuth(options: { api: ApiClient }): AuthService {
             });
             api.invalidateCsrf();
             clear();
+            syncTracking();
         },
         googleNonce: () =>
             api.request<{ nonce: string }>("/auth/social/google/nonce", {

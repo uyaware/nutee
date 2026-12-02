@@ -1,9 +1,17 @@
 import posthog from 'posthog-js'
 
 let initialized = false
+let initializing = false
+
+declare global {
+   interface Window {
+      /** The application's SDK instance, exposed only during local development. */
+      posthog?: typeof posthog
+   }
+}
 
 export function initPostHog(): void {
-   if (initialized || !import.meta.env.DEV) return
+   if (initialized || initializing || !import.meta.env.DEV) return
 
    const key = import.meta.env.VITE_POSTHOG_KEY
    const host = import.meta.env.VITE_POSTHOG_HOST
@@ -14,19 +22,32 @@ export function initPostHog(): void {
       return
    }
 
-   posthog.init(key, {
-      api_host: host,
-      autocapture: false,
-      capture_pageview: false,
-      capture_pageleave: false,
-      disable_session_recording: true,
-      capture_exceptions: false,
-   })
-
-   initialized = true
+   initializing = true
+   try {
+      posthog.init(key, {
+         api_host: host,
+         autocapture: false,
+         capture_pageview: false,
+         capture_pageleave: false,
+         disable_session_recording: true,
+         capture_exceptions: false,
+         loaded: (client) => {
+            initialized = true
+            initializing = false
+            // Use this exact instance in DevTools instead of importing Vite's cache URL.
+            window.posthog = posthog
+            console.debug('[PostHog] Ready', { distinctId: client.get_distinct_id() })
+         },
+      })
+   } catch (error) {
+      initializing = false
+      console.warn('[PostHog] Initialization failed', error)
+   }
 }
 
 export function sendTrackingDemoSession(productId: string): string {
+   if (!initialized)
+      throw new Error('PostHog is not initialized. Check the tracking configuration.')
    const sessionId = posthog.get_session_id()
    const steps = [
       { name: 'search', data: { query: 'demo laptop', result_count: 1, page: 'search' } },
@@ -99,15 +120,25 @@ export function trackEvent(eventName: TrackingEvent, properties: EventProperties
 }
 
 export function identifyTrackingUser(userId: string): void {
-   if (!initialized || !userId.trim()) return
+   console.log('[Identity] identify called:', {
+      initialized,
+      userId,
+      before: posthog.get_distinct_id(),
+   })
 
-   if (posthog.get_distinct_id() !== userId) {
-      posthog.identify(userId)
-   }
+   if (!initialized || !userId?.trim()) return
+
+   posthog.identify(userId.trim())
+
+   console.log('[Identity] after:', posthog.get_distinct_id())
 }
 
 export function resetTrackingOnLogout(): void {
-   if (initialized) {
-      posthog.reset()
-   }
+   console.log('[Identity] reset called:', initialized)
+
+   if (!initialized) return
+
+   posthog.reset()
+
+   console.log('[Identity] after reset:', posthog.get_distinct_id())
 }
