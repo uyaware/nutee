@@ -25,9 +25,8 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { services } from "@/app/services";
 import { useSession } from "@/modules/auth/hooks/useSession";
 import { useOrder } from "@/modules/orders/hooks/useOrder";
-import { orderProducts, paymentLabels } from "@/modules/orders/model/api";
+import { paymentLabels } from "@/modules/orders/model/api";
 import {
-    OrderProducts,
     OrderTotals,
 } from "@/modules/checkout/components/CheckoutSummary";
 import {
@@ -157,8 +156,9 @@ export function CustomerOrderHistory({
                             key={order.id}
                             component="article"
                             variant="outlined"
-                            sx={{ overflow: "hidden" }}
+                            sx={{ overflow: "hidden", position: "relative", "&:focus-within": { outline: "2px solid", outlineColor: "primary.main", outlineOffset: 2 } }}
                         >
+                            <Box component={Link} to={`/account/orders/${order.id}`} aria-label={`Xem chi tiết đơn ${order.code}`} sx={{ position: "absolute", inset: 0, zIndex: 1, borderRadius: "inherit" }} />
                             <Stack
                                 direction={{ xs: "column", sm: "row" }}
                                 gap={1.5}
@@ -173,7 +173,7 @@ export function CustomerOrderHistory({
                             >
                                 <Box>
                                     <Typography fontWeight={600}>
-                                        {order.code}
+                                        Mã đơn hàng: {order.code}
                                     </Typography>
                                     <Typography
                                         variant="body2"
@@ -184,45 +184,35 @@ export function CustomerOrderHistory({
                                 </Box>
                                 <StatusBadge status={order.status} label={statusLabel(order.status)} />
                             </Stack>
-                            <Stack spacing={2.5} sx={{ p: { xs: 2, sm: 3 } }}>
+                            <Stack spacing={2} sx={{ p: { xs: 2, sm: 3 } }}>
                                 {!compact && (
-                                    <OrderProducts
-                                        items={orderProducts(order)}
-                                    />
+                                    <>
+                                        <Box sx={{ "& a": { position: "relative", zIndex: 2 } }}>
+                                            <OrderDetailProducts items={order.items} boldUnitPrice />
+                                        </Box>
+                                        <Divider />
+                                    </>
                                 )}
-                                <Stack
-                                    direction={{ xs: "column", sm: "row" }}
-                                    justifyContent="space-between"
-                                    gap={2}
-                                    alignItems={{ sm: "center" }}
-                                >
-                                    <Box>
-                                        <Typography
-                                            variant="body2"
-                                            color="text.secondary"
-                                        >
-                                            {order.paymentMethod === "cod"
-                                                ? "Thanh toán khi nhận hàng"
-                                                : "Thanh toán bằng QR"}{" "}
-                                        </Typography>
-                                        <StatusBadge kind="payment" status={order.paymentStatus} label={paymentLabels[order.paymentStatus] ?? order.paymentStatus} />
-                                        <Typography fontWeight={600}>
-                                            Tổng tiền: {money(order.total)}
-                                        </Typography>
-                                    </Box>
+                                    <Stack spacing={1} sx={{ width: "100%", minWidth: 0 }}>
+                                        <Stack direction="row" justifyContent="space-between" gap={2} flexWrap="wrap">
+                                            <Typography color="text.secondary">Phương thức thanh toán:</Typography>
+                                            <Typography>{order.paymentMethod === "cod" ? "Thanh toán khi nhận hàng" : "Thanh toán bằng QR"}</Typography>
+                                        </Stack>
+                                        <Stack direction="row" justifyContent="space-between" alignItems="center" gap={2} flexWrap="wrap">
+                                            <Typography color="text.secondary">Trạng thái thanh toán:</Typography>
+                                            <StatusBadge kind="payment" status={order.paymentStatus} label={paymentLabels[order.paymentStatus] ?? order.paymentStatus} />
+                                        </Stack>
+                                        <Stack direction="row" justifyContent="space-between" gap={2}>
+                                            <Typography color="text.secondary">Tổng tiền:</Typography>
+                                            <Typography fontWeight={700}>{money(order.total)}</Typography>
+                                        </Stack>
+                                    </Stack>
                                     <Stack
                                         direction="row"
                                         gap={1}
                                         flexWrap="wrap"
+                                        justifyContent={{ xs: "flex-start", sm: "flex-end" }}
                                     >
-                                        <Button
-                                            component={Link}
-                                            to={`/account/orders/${order.id}`}
-                                            variant="outlined"
-                                            aria-label={`Xem chi tiết đơn ${order.code}`}
-                                        >
-                                            Xem chi tiết
-                                        </Button>
                                         {order.paymentMethod === "qr" &&
                                             order.paymentStatus !== "paid" &&
                                             order.status !== "cancelled" && (
@@ -230,12 +220,12 @@ export function CustomerOrderHistory({
                                                     component={Link}
                                                     to={`/orders/${order.id}/payment`}
                                                     variant="contained"
+                                                    sx={{ position: "relative", zIndex: 2 }}
                                                 >
                                                     Thanh toán
                                                 </Button>
                                             )}
                                     </Stack>
-                                </Stack>
                             </Stack>
                         </Paper>
                     ))
@@ -316,7 +306,7 @@ export function CustomerOrderDetail() {
             <Typography color="text.secondary">
                 Đặt lúc {dateTime(order.createdAt)}
             </Typography>
-            <Box sx={{ display: "grid", gridTemplateColumns: { xs: "1fr", lg: "minmax(0, 1.1fr) minmax(0, 1fr)" }, gap: 3, alignItems: "start" }}>
+            <Box sx={{ display: "grid", gridTemplateColumns: { xs: "1fr", lg: "minmax(0, 6fr) minmax(0, 4fr)" }, gap: 3, alignItems: "start" }}>
             <Paper variant="outlined" sx={{ p: { xs: 2, sm: 3 } }}>
                 <Stack spacing={3}>
                     <Stack direction="row" justifyContent="space-between" alignItems="center" gap={1.5} flexWrap="wrap">

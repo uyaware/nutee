@@ -263,13 +263,12 @@ export function ManagementOrderDetail() {
                     <Button
                         disabled={transition.isPending}
                         onClick={() => setSelected(null)}
-                        startIcon={<ArrowBackRounded />}
                     >
-                        Quay lại
+                        Hủy
                     </Button>
                     <Button
                         disabled={transition.isPending}
-                        startIcon={<CheckCircleOutlineRounded />}
+                        variant="contained"
                         onClick={() => {
                             if (selected) transition.mutate(selected.status);
                         }}

@@ -149,7 +149,7 @@ export default function ProfilePage() {
                                 type="tel"
                                 helperText={
                                     fields.phone?.[0] ??
-                                    "Số liên hệ của tài khoản (không bắt buộc)."
+                                    "Số liên hệ của tài khoản."
                                 }
                             />
                         </Box>

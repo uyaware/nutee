@@ -491,10 +491,20 @@ function VariantDialog({
     const [sku, setSku] = useState(variant?.sku ?? "");
     const [price, setPrice] = useState(String(variant?.price ?? 0));
     const [quantity, setQuantity] = useState(String(variant?.quantity ?? 0));
+    const [submitted, setSubmitted] = useState(false);
     const [imageId, setImageId] = useState(variant?.imageId?.toString() ?? "");
     const [specs, setSpecs] = useState<Specification[]>(
         variant?.specifications ?? [],
     );
+    const numberError = (value: string, label: string) => {
+        if (!value.trim()) return `Nhập ${label}.`;
+        const number = Number(value);
+        if (!Number.isInteger(number) || number < 0 || number > 2147483647)
+            return `${label === "giá bán" ? "Giá bán" : "Tồn kho"} phải là số nguyên từ 0 đến 2.147.483.647.`;
+        return "";
+    };
+    const priceError = numberError(price, "giá bán");
+    const quantityError = numberError(quantity, "tồn kho");
     const save = useMutation({
         mutationFn: () =>
             api.request<ManagementProduct>(
@@ -521,9 +531,13 @@ function VariantDialog({
         <Dialog open onClose={onClose} fullWidth maxWidth="sm">
             <Stack
                 component="form"
+                noValidate
                 onSubmit={(event) => {
                     event.preventDefault();
-                    save.mutate();
+                    setSubmitted(true);
+                    if (sku.trim() && !priceError && !quantityError && specs.every((spec) => spec.name.trim() && spec.value.trim())) {
+                        save.mutate();
+                    }
                 }}
             >
                 <DialogTitle>
@@ -536,6 +550,8 @@ function VariantDialog({
                             required
                             label="SKU"
                             value={sku}
+                            error={submitted && !sku.trim()}
+                            helperText={submitted && !sku.trim() ? "Nhập SKU." : undefined}
                             onChange={(event) => setSku(event.target.value)}
                             slotProps={{ htmlInput: { maxLength: 16 } }}
                         />
@@ -544,6 +560,8 @@ function VariantDialog({
                             type="number"
                             label="Giá bán"
                             value={price}
+                            error={submitted && !!priceError}
+                            helperText={submitted ? priceError : undefined}
                             onChange={(event) => setPrice(event.target.value)}
                             slotProps={{
                                 htmlInput: { min: 0, max: 2147483647, step: 1 },
@@ -554,6 +572,8 @@ function VariantDialog({
                             type="number"
                             label="Tồn kho"
                             value={quantity}
+                            error={submitted && !!quantityError}
+                            helperText={submitted ? quantityError : undefined}
                             onChange={(event) =>
                                 setQuantity(event.target.value)
                             }
@@ -579,6 +599,8 @@ function VariantDialog({
                                     required
                                     label="Tên"
                                     value={spec.name}
+                                    error={submitted && !spec.name.trim()}
+                                    helperText={submitted && !spec.name.trim() ? "Nhập tên thông số." : undefined}
                                     onChange={(event) =>
                                         setSpecs((current) =>
                                             current.map((item, i) =>
@@ -597,6 +619,8 @@ function VariantDialog({
                                     required
                                     label="Giá trị"
                                     value={spec.value}
+                                    error={submitted && !spec.value.trim()}
+                                    helperText={submitted && !spec.value.trim() ? "Nhập giá trị thông số." : undefined}
                                     onChange={(event) =>
                                         setSpecs((current) =>
                                             current.map((item, i) =>
@@ -646,7 +670,7 @@ function VariantDialog({
                         type="submit"
                         variant="contained"
                         startIcon={<SaveOutlined />}
-                        disabled={save.isPending || !sku.trim()}
+                        disabled={save.isPending}
                     >
                         Lưu
                     </Button>

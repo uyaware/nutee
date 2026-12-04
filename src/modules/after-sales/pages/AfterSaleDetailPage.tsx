@@ -118,7 +118,7 @@ export default function AfterSaleDetailPage({ portal }: { portal: Portal }) {
             >
                 <Stack spacing={1}>
                     <Typography variant="h1">
-                        Yêu cầu {String(request.id)}
+                        {customer ? "Mã yêu cầu:" : "Yêu cầu"} {String(request.id)}
                     </Typography>
                     <Typography color="text.secondary">
                         Gửi lúc {dateTime(request.createdAt)}
@@ -130,7 +130,7 @@ export default function AfterSaleDetailPage({ portal }: { portal: Portal }) {
                     display: "grid",
                     gridTemplateColumns: {
                         xs: "minmax(0, 1fr)",
-                        lg: customer ? "minmax(0, 1fr) 320px" : "minmax(0, 1.1fr) minmax(0, 1fr)",
+                        lg: customer ? "minmax(0, 6fr) minmax(0, 4fr)" : "minmax(0, 1.1fr) minmax(0, 1fr)",
                     },
                     gap: 3,
                     alignItems: "start",
@@ -206,6 +206,8 @@ export default function AfterSaleDetailPage({ portal }: { portal: Portal }) {
                             <Typography color="text.secondary">{request.customer.addressLine || "Chưa có địa chỉ"}</Typography>
                         </Stack>
                     </Paper>}
+                </Stack>
+                <Stack spacing={3}>
                     {customer && (
                     <Paper variant="outlined" sx={{ p: { xs: 2, sm: 3 } }}>
                         <Stack spacing={2}>
@@ -226,24 +228,6 @@ export default function AfterSaleDetailPage({ portal }: { portal: Portal }) {
                                     negative: entry.status === "rejected",
                                 }))}
                             />
-                        </Stack>
-                    </Paper>
-                    )}
-                </Stack>
-                <Stack spacing={3}>
-                    {customer && (
-                    <Paper variant="outlined" sx={{ p: 3 }}>
-                        <Stack spacing={1.5}>
-                            <Typography variant="h3" component="h2">
-                                Liên hệ khách hàng
-                            </Typography>
-                            <Typography fontWeight={600}>
-                                {request.customer.name}
-                            </Typography>
-                            <Typography>{request.customer.phone}</Typography>
-                            <Typography color="text.secondary">
-                                {request.customer.addressLine}
-                            </Typography>
                         </Stack>
                     </Paper>
                     )}
