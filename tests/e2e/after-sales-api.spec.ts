@@ -207,7 +207,7 @@ test("creates a real full-line request, preserves failed draft, and reloads from
     });
     await page.reload();
     await expect(
-        page.getByRole("heading", { name: "Yêu cầu 4", exact: true }),
+        page.getByRole("heading", { name: "Mã yêu cầu: 4", exact: true }),
     ).toBeVisible();
     await expect(
         page.getByText("Thiết bị không khởi động", { exact: false }),

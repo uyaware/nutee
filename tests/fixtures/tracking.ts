@@ -9,6 +9,8 @@ export async function captureTracking(page: Page) {
     await page.route("**/src/shared/analytics/posthog.ts*", (route) => route.fulfill({
         contentType: "application/javascript",
         body: `export function initPostHog() {}
+export function identifyTrackingUser() {}
+export function resetTrackingOnLogout() {}
 export function trackEvent(name, properties) { window.recordTracking(name, properties); }`,
     }));
     return events;

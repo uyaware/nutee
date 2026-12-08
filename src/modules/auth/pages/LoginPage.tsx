@@ -1,6 +1,7 @@
 import { ErrorState } from "@/shared/components/Feedback";
 import {
     Box,
+    Alert,
     Button,
     Paper,
     Stack,
@@ -23,12 +24,17 @@ import { useCustomerMode } from "@/shared/theme/customerMode";
 import { PasswordField } from "@/shared/components/PasswordField";
 import { GoogleSignIn } from "@/modules/auth/components/GoogleSignIn";
 import type { User } from "@/modules/auth/model/types";
+import { clearPrivateSession } from "@/modules/auth/model/sessionCache";
 
-const schema = z.object({
-    email: z.email("Nhập địa chỉ email hợp lệ."),
+const schema = (management: boolean) => z.object({
+    email: z
+        .string()
+        .trim()
+        .toLowerCase()
+        .pipe(management ? z.string().min(1, "Nhập tên tài khoản hoặc email.") : z.email("Nhập địa chỉ email hợp lệ.")),
     password: z.string().min(1, "Nhập mật khẩu."),
 });
-type Fields = z.infer<typeof schema>;
+type Fields = z.infer<ReturnType<typeof schema>>;
 export function LoginPage({ portal }: { portal: Portal }) {
     const management = portal === "backoffice";
     const { mode } = useCustomerMode();
@@ -40,11 +46,11 @@ export function LoginPage({ portal }: { portal: Portal }) {
         handleSubmit,
         formState: { errors },
     } = useForm<Fields>({
-        resolver: zodResolver(schema),
+        resolver: zodResolver(schema(management)),
         defaultValues: { email: "", password: "" },
     });
     const onSignedIn = async (user: User) => {
-        await client.cancelQueries({ queryKey: ["session"] });
+        await clearPrivateSession(client);
         client.setQueryData(["session", portal], user);
         const returnTo = safeReturnTo(params.get("returnTo"), portal);
         navigate(returnTo, { replace: true });
@@ -162,9 +168,13 @@ export function LoginPage({ portal }: { portal: Portal }) {
                                             borderColor: "#576780",
                                         },
                                         "&:hover .MuiOutlinedInput-notchedOutline":
-                                            { borderColor: "#aebbd0" },
+                                            {
+                                                borderColor: "#aebbd0",
+                                            },
                                         "&.Mui-focused .MuiOutlinedInput-notchedOutline":
-                                            { borderColor: "#829bc5" },
+                                            {
+                                                borderColor: "#829bc5",
+                                            },
                                         "&.Mui-error .MuiOutlinedInput-notchedOutline":
                                             {
                                                 borderColor:
@@ -190,10 +200,16 @@ export function LoginPage({ portal }: { portal: Portal }) {
                                 },
                             })}
                         >
+                            {params.get("reason") === "verify-email" && (
+                                <Alert severity="info">
+                                    Đăng nhập bằng email và mật khẩu để tiếp tục
+                                    xác thực email.
+                                </Alert>
+                            )}
                             <TextField
-                                label="Email"
+                                label={management ? "Tên tài khoản hoặc email" : "Email"}
                                 autoComplete="username"
-                                type="email"
+                                type={management ? "text" : "email"}
                                 {...register("email")}
                                 error={!!errors.email}
                                 helperText={errors.email?.message}

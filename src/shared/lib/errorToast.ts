@@ -7,6 +7,7 @@ interface ErrorToast {
 }
 
 let current: ErrorToast | undefined;
+let last: ErrorToast | undefined;
 let nextId = 0;
 let lastSystemToastAt = -Infinity;
 const seen = new WeakSet<object>();
@@ -16,6 +17,7 @@ const publish = () => listeners.forEach((listener) => listener());
 /** Query/mutation và component có thể báo cùng một lỗi; chỉ tạo một toast cho mỗi lỗi. */
 export function reportErrorToast(error: unknown) {
     if (!error) return;
+    if (error instanceof ServiceError && error.code === "EMAIL_NOT_VERIFIED") return;
     if (typeof error === "object" && seen.has(error)) return;
     if (typeof error === "object") seen.add(error);
     const message =
@@ -28,6 +30,7 @@ export function reportErrorToast(error: unknown) {
         lastSystemToastAt = Date.now();
     }
     current = { id: ++nextId, source: error, message };
+    last = current;
     publish();
 }
 
@@ -39,6 +42,9 @@ export function subscribeErrorToasts(listener: () => void) {
 }
 export function currentErrorToast() {
     return current;
+}
+export function lastErrorToast() {
+    return last;
 }
 export function dismissErrorToast(id: number) {
     if (current?.id === id) current = undefined;

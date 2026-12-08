@@ -1,8 +1,10 @@
 import { useState } from "react";
+import VisibilityOutlined from "@mui/icons-material/VisibilityOutlined";
+import PersonAddOutlined from "@mui/icons-material/PersonAddOutlined";
+import CloseRounded from "@mui/icons-material/CloseRounded";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import {
     Button,
-    Chip,
     Dialog,
     DialogActions,
     DialogContent,
@@ -29,6 +31,8 @@ import type {
     ManagementUserPage,
 } from "@/modules/management/users/model/managementUser";
 import { ErrorState, LoadingState } from "@/shared/components/Feedback";
+import { reportSuccessToast } from "@/shared/lib/successToast";
+import { StatusBadge } from "@/shared/components/StatusBadge";
 
 export default function ConnectedUsersPage() {
     const session = useSession("backoffice");
@@ -58,10 +62,11 @@ export default function ConnectedUsersPage() {
         <Stack spacing={3}>
             <AdminPageHeader
                 title="Tài khoản"
-                description="Tra cứu và quản lý quyền truy cập tài khoản."
+                description="Tra cứu và quản lý tài khoản nhân viên, quản trị viên."
                 action={
                     <Button
                         variant="contained"
+                        startIcon={<PersonAddOutlined />}
                         onClick={() => setCreating(true)}
                     >
                         Thêm tài khoản
@@ -71,6 +76,7 @@ export default function ConnectedUsersPage() {
             <Stack direction={{ xs: "column", sm: "row" }} gap={2}>
                 <TextField
                     label="Tìm tên, email hoặc điện thoại"
+                    type="search"
                     value={q}
                     onChange={(event) => {
                         setQ(event.target.value);
@@ -87,9 +93,9 @@ export default function ConnectedUsersPage() {
                     }}
                 >
                     <MenuItem value="all">Tất cả</MenuItem>
-                    {Object.entries(roleLabels).map(([key, label]) => (
-                        <MenuItem key={key} value={key}>
-                            {label}
+                    {(["staff", "admin"] as const).map((role) => (
+                        <MenuItem key={role} value={role}>
+                            {roleLabels[role]}
                         </MenuItem>
                     ))}
                 </TextField>
@@ -145,8 +151,9 @@ export default function ConnectedUsersPage() {
                                             {roleLabels[user.role]}
                                         </TableCell>
                                         <TableCell>
-                                            <Chip
-                                                size="small"
+                                            <StatusBadge
+                                                kind="general"
+                                                status={user.isActive ? "active" : "locked"}
                                                 label={
                                                     user.isActive
                                                         ? "Hoạt động"
@@ -158,8 +165,9 @@ export default function ConnectedUsersPage() {
                                             <Button
                                                 component={Link}
                                                 to={`/management/users/${user.id}`}
+                                                startIcon={<VisibilityOutlined />}
                                             >
-                                                Chi tiết / quyền
+                                                Xem chi tiết
                                             </Button>
                                         </TableCell>
                                     </TableRow>
@@ -181,6 +189,7 @@ export default function ConnectedUsersPage() {
                 <CreateUserDialog
                     onClose={() => setCreating(false)}
                     onSaved={async () => {
+                        reportSuccessToast("Đã tạo tài khoản.");
                         setCreating(false);
                         setPage(0);
                         await client.invalidateQueries({
@@ -265,19 +274,20 @@ function CreateUserDialog({
                             value={role}
                             onChange={(event) => setRole(event.target.value)}
                         >
-                            {Object.entries(roleLabels).map(([key, label]) => (
-                                <MenuItem key={key} value={key}>
-                                    {label}
+                            {(["staff", "admin"] as const).map((role) => (
+                                <MenuItem key={role} value={role}>
+                                    {roleLabels[role]}
                                 </MenuItem>
                             ))}
                         </TextField>
                     </Stack>
                 </DialogContent>
                 <DialogActions>
-                    <Button onClick={onClose}>Hủy</Button>
+                    <Button onClick={onClose} startIcon={<CloseRounded />}>Hủy</Button>
                     <Button
                         type="submit"
                         variant="contained"
+                        startIcon={<PersonAddOutlined />}
                         disabled={create.isPending}
                     >
                         Tạo tài khoản

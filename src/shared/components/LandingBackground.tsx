@@ -41,8 +41,9 @@ function Stars() {
    )
 }
 
-export function LandingBackground() {
-   const { mode } = useCustomerMode()
+export function LandingBackground({ mode: suppliedMode }: { mode?: "light" | "dark" } = {}) {
+   const { mode: customerMode } = useCustomerMode()
+   const mode = suppliedMode ?? customerMode
    const dark = mode === 'dark'
    return (
       <Box

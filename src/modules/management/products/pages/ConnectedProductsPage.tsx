@@ -2,7 +2,9 @@ import { useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import {
     Button,
+    Box,
     Chip,
+    InputAdornment,
     Paper,
     Stack,
     Table,
@@ -13,8 +15,16 @@ import {
     TablePagination,
     TableRow,
     TextField,
+    Tooltip,
+    Typography,
 } from "@mui/material";
 import AddRounded from "@mui/icons-material/AddRounded";
+import SearchRounded from "@mui/icons-material/SearchRounded";
+import EditOutlined from "@mui/icons-material/EditOutlined";
+import VisibilityOutlined from "@mui/icons-material/VisibilityOutlined";
+import VisibilityOffOutlined from "@mui/icons-material/VisibilityOffOutlined";
+import Inventory2Outlined from "@mui/icons-material/Inventory2Outlined";
+import StarRounded from "@mui/icons-material/StarRounded";
 import { Link } from "react-router-dom";
 import { api } from "@/app/services";
 import { useSession } from "@/modules/auth/hooks/useSession";
@@ -27,6 +37,8 @@ import type {
     ProductSummary,
 } from "@/modules/management/products/model/managementProduct";
 import { ErrorState, LoadingState } from "@/shared/components/Feedback";
+import { reportSuccessToast } from "@/shared/lib/successToast";
+import { StatusBadge } from "@/shared/components/StatusBadge";
 
 export default function ConnectedProductsPage() {
     const session = useSession("backoffice");
@@ -42,12 +54,14 @@ export default function ConnectedProductsPage() {
             ),
         retry: false,
     });
-    const remove = useMutation({
-        mutationFn: (id: number) =>
-            api.request<void>(`/management/products/${id}`, {
-                method: "DELETE",
+    const publication = useMutation({
+        mutationFn: (product: ProductSummary) =>
+            api.request(`/management/products/${product.id}/publication`, {
+                method: "PATCH",
+                body: { published: !product.published },
             }),
-        onSuccess: async () => {
+        onSuccess: async (_, product) => {
+            reportSuccessToast(product.published ? "Đã ngừng công khai sản phẩm." : "Đã công khai sản phẩm.");
             setSelected(null);
             setPage(0);
             await Promise.all([
@@ -75,35 +89,51 @@ export default function ConnectedProductsPage() {
             />
             <TextField
                 label="Tìm sản phẩm"
+                type="search"
+                placeholder="Nhập tên sản phẩm"
+                slotProps={{ input: { startAdornment: <InputAdornment position="start"><SearchRounded color="action" /></InputAdornment> } }}
+                sx={{ maxWidth: 420 }}
                 value={q}
                 onChange={(event) => {
                     setQ(event.target.value);
                     setPage(0);
                 }}
             />
-            {remove.isError && <ErrorState error={remove.error} />}
+            {publication.isError && <ErrorState error={publication.error} />}
             {query.isPending ? (
                 <LoadingState />
             ) : query.isError ? (
                 <ErrorState error={query.error} />
             ) : (
-                <Paper variant="outlined">
-                    <TableContainer>
-                        <Table aria-label="Danh sách sản phẩm">
+                <Paper variant="outlined" sx={{ overflow: "hidden", borderRadius: 2 }}>
+                    <TableContainer tabIndex={0} role="region" aria-label="Danh sách sản phẩm">
+                        <Table aria-label="Danh sách sản phẩm" sx={{ minWidth: 1050, "& .MuiTableCell-root": { py: 1.5 } }}>
                             <TableHead>
                                 <TableRow>
                                     <TableCell>Sản phẩm</TableCell>
+                                    <TableCell>Danh mục</TableCell>
+                                    <TableCell>Thương hiệu</TableCell>
                                     <TableCell>Hiển thị</TableCell>
+                                    <TableCell>Đánh giá</TableCell>
+                                    <TableCell>Đã bán</TableCell>
                                     <TableCell>Thao tác</TableCell>
                                 </TableRow>
                             </TableHead>
                             <TableBody>
                                 {query.data.content.map((product) => (
-                                    <TableRow key={product.id}>
-                                        <TableCell>{product.name}</TableCell>
+                                    <TableRow key={product.id} hover>
                                         <TableCell>
-                                            <Chip
-                                                size="small"
+                                            <Stack direction="row" spacing={1.5} alignItems="center">
+                                                {product.imageUrl ? <Box component="img" src={product.imageUrl} alt="" sx={{ width: 56, height: 56, objectFit: "contain", borderRadius: 1 }} /> : <Box sx={{ width: 56, height: 56, bgcolor: "action.hover", borderRadius: 1 }} />}
+                                                <Button component={Link} to={`/management/products/${product.id}/edit`} sx={{ textAlign: "left", justifyContent: "flex-start", fontWeight: 700 }}>{product.name}</Button>
+                                            </Stack>
+                                        </TableCell>
+                                        <TableCell>{product.categories.length ? <Stack direction="row" flexWrap="wrap" gap={0.5}>{product.categories.slice(0, 2).map((category, index) => <Chip key={`${category}-${index}`} size="small" label={category} sx={{ bgcolor: "action.selected", color: "primary.dark", fontWeight: 600 }} />)}{product.categories.length > 2 && <Tooltip title={product.categories.slice(2).join(", ")}><Chip size="small" label={`+${product.categories.length - 2}`} tabIndex={0} aria-label={`Các danh mục khác: ${product.categories.slice(2).join(", ")}`} /></Tooltip>}</Stack> : "—"}</TableCell>
+                                        <TableCell>{product.brand || "—"}</TableCell>
+                                        <TableCell>
+                                            <StatusBadge
+                                                kind="general"
+                                                status={product.published ? "published" : "hidden"}
                                                 label={
                                                     product.published
                                                         ? "Công khai"
@@ -111,25 +141,30 @@ export default function ConnectedProductsPage() {
                                                 }
                                             />
                                         </TableCell>
+                                        <TableCell><Stack direction="row" alignItems="center" spacing={0.5}><StarRounded sx={{ color: "warning.main", fontSize: 18 }} /><span>{product.avgRating == null || product.avgRating <= 0 ? "_" : Number(product.avgRating.toFixed(1))}</span></Stack></TableCell>
+                                        <TableCell>{(product.soldCount ?? 0).toLocaleString("vi-VN")}</TableCell>
                                         <TableCell>
                                             <Button
                                                 component={Link}
                                                 to={`/management/products/${product.id}/edit`}
+                                                startIcon={<EditOutlined />}
                                             >
                                                 Sửa
                                             </Button>
                                             <Button
-                                                color="error"
+                                                disabled={publication.isPending}
+                                                startIcon={product.published ? <VisibilityOffOutlined /> : <VisibilityOutlined />}
                                                 onClick={() => {
-                                                    remove.reset();
+                                                    publication.reset();
                                                     setSelected(product);
                                                 }}
                                             >
-                                                Xóa
+                                                {product.published ? "Ngừng công khai" : "Công khai"}
                                             </Button>
                                         </TableCell>
                                     </TableRow>
                                 ))}
+                                {query.data.content.length === 0 && <TableRow><TableCell colSpan={7} align="center" sx={{ py: 6 }}><Inventory2Outlined color="disabled" sx={{ fontSize: 36, mb: 1 }} /><Typography color="text.secondary">Không tìm thấy sản phẩm phù hợp.</Typography></TableCell></TableRow>}
                             </TableBody>
                         </Table>
                     </TableContainer>
@@ -145,13 +180,12 @@ export default function ConnectedProductsPage() {
             )}
             <AdminConfirm
                 open={!!selected}
-                title="Xóa sản phẩm?"
+                title={selected?.published ? "Ngừng công khai sản phẩm?" : "Công khai sản phẩm?"}
                 description={selected?.name ?? ""}
-                label="Xóa"
-                danger
+                label={selected?.published ? "Ngừng công khai" : "Công khai"}
                 onClose={() => setSelected(null)}
                 onConfirm={() => {
-                    if (selected) remove.mutate(selected.id);
+                    if (selected) publication.mutate(selected);
                 }}
             />
         </Stack>

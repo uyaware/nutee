@@ -34,10 +34,9 @@ test("tracks successful search, visible cards, clicks and detail once per visit"
     expect(impression.properties).toMatchObject({ product_id: "7", position: 1, page: "catalog" });
     expect(events.find((event) => event.name === "product_click")?.properties).toEqual(impression.properties);
     expect(events.filter((event) => event.name === "product_impression")).toHaveLength(1);
-    await page.getByRole("combobox", { name: "Phiên bản" }).click();
-    await page.getByRole("option", { name: /SKU-8/ }).click();
+    await page.getByRole("button", { name: "8 GB", exact: true }).click();
     expect(events.filter((event) => event.name === "product_view")).toHaveLength(1);
     await page.goto("/products?q=failure");
-    await expect(page.getByRole("button", { name: /Thử lại/ }).first()).toBeVisible();
+    await expect(page.getByRole("alert").filter({ hasText: "Hệ thống đang gặp sự cố" })).toBeVisible();
     expect(events.filter((event) => event.name === "search")).toHaveLength(2);
 });

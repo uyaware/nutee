@@ -2,18 +2,26 @@ import { useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import {
     Alert,
+    Autocomplete,
     Button,
+    Box,
+    Chip,
     Dialog,
     DialogActions,
     DialogContent,
     DialogTitle,
-    MenuItem,
     Stack,
     TableCell,
     TextField,
     Typography,
 } from "@mui/material";
 import AddRounded from "@mui/icons-material/AddRounded";
+import CategoryOutlined from "@mui/icons-material/CategoryOutlined";
+import SellOutlined from "@mui/icons-material/SellOutlined";
+import EditOutlined from "@mui/icons-material/EditOutlined";
+import DeleteOutlineRounded from "@mui/icons-material/DeleteOutlineRounded";
+import SaveOutlined from "@mui/icons-material/SaveOutlined";
+import CloseRounded from "@mui/icons-material/CloseRounded";
 import { api } from "@/app/services";
 import { useSession } from "@/modules/auth/hooks/useSession";
 import {
@@ -22,6 +30,7 @@ import {
     AdminTable,
 } from "@/modules/management/components/AdminUI";
 import { ErrorState, LoadingState } from "@/shared/components/Feedback";
+import { reportSuccessToast } from "@/shared/lib/successToast";
 
 type Item = {
     id: number;
@@ -88,6 +97,7 @@ function TaxonomyEditor({ kind }: { kind: "brands" | "categories" }) {
                 },
             ),
         onSuccess: async () => {
+            reportSuccessToast(`Đã lưu ${label}.`);
             setDraft(null);
             await refresh();
         },
@@ -125,11 +135,15 @@ function TaxonomyEditor({ kind }: { kind: "brands" | "categories" }) {
             />
             <TextField
                 label={`Tìm ${label}`}
+                type="search"
+                sx={{ maxWidth: 420 }}
                 value={search}
                 onChange={(event) => setSearch(event.target.value)}
             />
             <AdminTable
                 label={`Danh sách ${label}`}
+                pageSize={20}
+                compact
                 rows={rows}
                 columns={[
                     "Tên",
@@ -139,19 +153,28 @@ function TaxonomyEditor({ kind }: { kind: "brands" | "categories" }) {
                 ]}
                 renderRow={(row) => (
                     <>
-                        <TableCell>{row.name}</TableCell>
+                        <TableCell>
+                            <Stack direction="row" spacing={1.25} alignItems="center">
+                                <Box sx={{ width: 34, height: 34, borderRadius: 1.5, bgcolor: "action.selected", color: "primary.main", display: "grid", placeItems: "center", flexShrink: 0 }}>
+                                    {kind === "categories" ? <CategoryOutlined fontSize="small" /> : <SellOutlined fontSize="small" />}
+                                </Box>
+                                <Typography variant="body2" fontWeight={600}>{row.name}</Typography>
+                            </Stack>
+                        </TableCell>
                         {kind === "categories" && (
                             <TableCell>
-                                {row.parentId
+                                <Chip size="small" variant={row.parentId ? "outlined" : "filled"} label={row.parentId
                                     ? (allCategories.data?.find(
                                           (item) => item.id === row.parentId,
                                       )?.name ?? "…")
-                                    : "Danh mục gốc"}
+                                    : "Danh mục gốc"} />
                             </TableCell>
                         )}
-                        <TableCell>{row.productCount}</TableCell>
-                        <TableCell>
+                        <TableCell><Typography variant="body2" color="text.secondary">{row.productCount.toLocaleString("vi-VN")}</Typography></TableCell>
+                        <TableCell sx={{ whiteSpace: "nowrap" }}>
                             <Button
+                                size="small"
+                                startIcon={<EditOutlined />}
                                 onClick={() => {
                                     save.reset();
                                     setDraft({
@@ -166,6 +189,8 @@ function TaxonomyEditor({ kind }: { kind: "brands" | "categories" }) {
                             </Button>
                             <Button
                                 color="error"
+                                size="small"
+                                startIcon={<DeleteOutlineRounded />}
                                 onClick={() => {
                                     remove.reset();
                                     setSelected(
@@ -218,41 +243,31 @@ function TaxonomyEditor({ kind }: { kind: "brands" | "categories" }) {
                                     slotProps={{ htmlInput: { maxLength: 80 } }}
                                 />
                                 {kind === "categories" && (
-                                    <TextField
-                                        select
-                                        label="Danh mục cha"
-                                        value={draft.parentId}
-                                        onChange={(event) =>
-                                            setDraft({
-                                                ...draft,
-                                                parentId: event.target.value,
-                                            })
-                                        }
-                                    >
-                                        <MenuItem value="">
-                                            Danh mục gốc
-                                        </MenuItem>
-                                        {(allCategories.data ?? [])
-                                            .filter(
-                                                (item) => item.id !== draft.id,
-                                            )
-                                            .map((item) => (
-                                                <MenuItem
-                                                    key={item.id}
-                                                    value={String(item.id)}
-                                                >
-                                                    {item.name}
-                                                </MenuItem>
-                                            ))}
-                                    </TextField>
+                                    <Autocomplete
+                                        options={(allCategories.data ?? []).filter((item) => item.id !== draft.id)}
+                                        value={allCategories.data?.find((item) => String(item.id) === draft.parentId) ?? null}
+                                        getOptionLabel={(item) => item.name}
+                                        getOptionKey={(item) => item.id}
+                                        isOptionEqualToValue={(option, value) => option.id === value.id}
+                                        onChange={(_, item) => setDraft({ ...draft, parentId: item ? String(item.id) : "" })}
+                                        loading={allCategories.isPending}
+                                        disabled={allCategories.isPending || allCategories.isError}
+                                        loadingText="Đang tải danh mục…"
+                                        noOptionsText="Không tìm thấy danh mục"
+                                        clearText="Chọn danh mục gốc"
+                                        openText="Mở danh sách"
+                                        closeText="Đóng danh sách"
+                                        renderInput={(params) => <TextField {...params} label="Danh mục cha" placeholder="Tìm và chọn danh mục" helperText={allCategories.isError ? "Không tải được danh mục. Vui lòng thử lại." : "Để trống nếu là danh mục gốc."} error={allCategories.isError} />}
+                                    />
                                 )}
                             </Stack>
                         </DialogContent>
                         <DialogActions>
-                            <Button onClick={() => setDraft(null)}>Hủy</Button>
+                            <Button onClick={() => setDraft(null)} startIcon={<CloseRounded />}>Hủy</Button>
                             <Button
                                 type="submit"
                                 variant="contained"
+                                startIcon={<SaveOutlined />}
                                 disabled={save.isPending || !draft.name.trim()}
                             >
                                 Lưu
