@@ -41,6 +41,7 @@ const specifications = (items: ApiSpecification[]) =>
                 Number(left.name === "configuration"),
         )
         .map((spec) => ({
+            specificationId: spec.specificationId,
             key: spec.name,
             label: specificationLabels[spec.name] ?? spec.name,
             value: spec.value,
@@ -162,6 +163,7 @@ export function createCatalogService(api: ApiClient): CatalogService {
                 ...summary(item),
                 description: item.description ?? "",
                 defaultVariantId: item.defaultVariantId,
+                specificationOptions: specifications(item.specificationOptions),
                 variants: item.variants.map((variant) => ({
                     ...variant,
                     specifications: specifications(variant.specifications),

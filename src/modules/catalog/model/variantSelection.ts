@@ -1,23 +1,21 @@
-import type { ProductVariant } from "@/modules/catalog/model/types";
+import type { ProductVariant, VariantSpecification } from "@/modules/catalog/model/types";
 
 export type VariantSelection = Record<string, string>;
 
-export function specificationGroups(variants: ProductVariant[]) {
+export function specificationGroups(variants: ProductVariant[], options?: VariantSpecification[]) {
     const groups = new Map<
         string,
-        { key: string; label: string; values: string[] }
+        { key: string; label: string; values: { specificationId: number; value: string }[] }
     >();
-    for (const variant of variants) {
-        for (const spec of variant.specifications) {
-            const group = groups.get(spec.key) ?? {
-                key: spec.key,
-                label: spec.label,
-                values: [],
-            };
-            if (!group.values.includes(spec.value))
-                group.values.push(spec.value);
-            groups.set(spec.key, group);
-        }
+    for (const spec of options ?? variants.flatMap((variant) => variant.specifications)) {
+        const group = groups.get(spec.key) ?? {
+            key: spec.key,
+            label: spec.label,
+            values: [],
+        };
+        if (!group.values.some((option) => option.specificationId === spec.specificationId))
+            group.values.push({ specificationId: spec.specificationId, value: spec.value });
+        groups.set(spec.key, group);
     }
     return [...groups.values()];
 }
@@ -29,7 +27,7 @@ export function initialVariantSelection(
     const requested = variants.find((variant) => variant.id === requestedId);
     if (requested)
         return Object.fromEntries(
-            requested.specifications.map((spec) => [spec.key, spec.value]),
+            requested.specifications.map((spec) => [spec.key, String(spec.specificationId)]),
         );
     return Object.fromEntries(
         specificationGroups(variants)
@@ -40,11 +38,11 @@ export function initialVariantSelection(
                         variant.specifications.some(
                             (spec) =>
                                 spec.key === group.key &&
-                                spec.value === group.values[0],
+                                spec.specificationId === group.values[0].specificationId,
                         ),
                     ),
             )
-            .map((group) => [group.key, group.values[0]]),
+            .map((group) => [group.key, String(group.values[0].specificationId)]),
     );
 }
 
@@ -53,9 +51,9 @@ export function matchingVariants(
     selection: VariantSelection,
 ) {
     return variants.filter((variant) =>
-        Object.entries(selection).every(([key, value]) =>
+        Object.entries(selection).every(([key, specificationId]) =>
             variant.specifications.some(
-                (spec) => spec.key === key && spec.value === value,
+                (spec) => spec.key === key && String(spec.specificationId) === specificationId,
             ),
         ),
     );
@@ -76,8 +74,10 @@ export function isVariantOptionAvailable(
 export function isVariantSelectionComplete(
     variant: ProductVariant,
     selection: VariantSelection,
+    options: VariantSpecification[] = variant.specifications,
 ) {
-    return variant.specifications.every(
-        (spec) => selection[spec.key] === spec.value,
+    const required = new Set(options.map((option) => option.key));
+    return required.size === variant.specifications.length && variant.specifications.every(
+        (spec) => required.has(spec.key) && selection[spec.key] === String(spec.specificationId),
     );
 }

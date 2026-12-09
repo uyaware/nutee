@@ -10,6 +10,7 @@ export interface ApiBrand {
 }
 
 export interface ApiSpecification {
+    specificationId: number;
     name: string;
     value: string;
 }
@@ -41,6 +42,7 @@ export interface ApiProduct {
     categories: ApiCategory[];
     specifications: ApiSpecification[];
     variants: ApiVariant[];
+    specificationOptions: ApiSpecification[];
     images: { id: number; url: string; primary: boolean }[];
 }
 

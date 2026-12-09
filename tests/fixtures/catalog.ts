@@ -15,8 +15,14 @@ export const product: ApiProduct = {
     brands: [{ id: 1, name: "NUTEE Test" }],
     categories: [{ id: 20, name: "Laptop", parentId: null }],
     specifications: [
-        { name: "ram", value: "8 GB" },
-        { name: "ram", value: "16 GB" },
+        { specificationId: 3, name: "ram", value: "8 GB" },
+        { specificationId: 4, name: "ram", value: "16 GB" },
+    ],
+    specificationOptions: [
+        { specificationId: 1, name: "color", value: "Đen" },
+        { specificationId: 2, name: "color", value: "Trắng" },
+        { specificationId: 3, name: "ram", value: "8 GB" },
+        { specificationId: 4, name: "ram", value: "16 GB" },
     ],
     variants: [
         {
@@ -26,8 +32,8 @@ export const product: ApiProduct = {
             quantity: 1,
             imageId: 8,
             specifications: [
-                { name: "color", value: "Đen" },
-                { name: "ram", value: "8 GB" },
+                { specificationId: 1, name: "color", value: "Đen" },
+                { specificationId: 3, name: "ram", value: "8 GB" },
             ],
         },
         {
@@ -37,8 +43,8 @@ export const product: ApiProduct = {
             quantity: 3,
             imageId: 9,
             specifications: [
-                { name: "color", value: "Đen" },
-                { name: "ram", value: "16 GB" },
+                { specificationId: 1, name: "color", value: "Đen" },
+                { specificationId: 4, name: "ram", value: "16 GB" },
             ],
         },
         {
@@ -48,8 +54,8 @@ export const product: ApiProduct = {
             quantity: 2,
             imageId: 8,
             specifications: [
-                { name: "color", value: "Trắng" },
-                { name: "ram", value: "8 GB" },
+                { specificationId: 2, name: "color", value: "Trắng" },
+                { specificationId: 3, name: "ram", value: "8 GB" },
             ],
         },
     ],

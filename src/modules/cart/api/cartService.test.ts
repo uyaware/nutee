@@ -21,7 +21,7 @@ const response: ApiCart = {
             status: "available",
             lineTotal: 24000000,
             specifications: [
-                { name: "configuration", value: "16 GB / 512 GB" },
+                { specificationId: 1, name: "configuration", value: "16 GB / 512 GB" },
             ],
         },
     ],

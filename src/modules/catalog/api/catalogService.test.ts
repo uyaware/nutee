@@ -22,10 +22,19 @@ const product = {
     brands: [{ id: 4, name: "Brand" }],
     categories: [categories[1]],
     specifications: [
-        { name: "kind", value: "laptop" },
-        { name: "color", value: "Đen" },
-        { name: "configuration", value: "16 GB RAM" },
-        { name: "ram", value: "16 GB" },
+        { specificationId: 1, name: "kind", value: "laptop" },
+        { specificationId: 2, name: "color", value: "Đen" },
+        { specificationId: 4, name: "configuration", value: "16 GB RAM" },
+        { specificationId: 6, name: "ram", value: "16 GB" },
+    ],
+    specificationOptions: [
+        { specificationId: 1, name: "kind", value: "laptop" },
+        { specificationId: 2, name: "color", value: "Đen" },
+        { specificationId: 3, name: "configuration", value: "8 GB RAM" },
+        { specificationId: 4, name: "configuration", value: "16 GB RAM" },
+        { specificationId: 5, name: "ram", value: "8 GB" },
+        { specificationId: 6, name: "ram", value: "16 GB" },
+        { specificationId: 7, name: "ram", value: "32 GB" },
     ],
     variants: [
         {
@@ -35,9 +44,9 @@ const product = {
             quantity: 0,
             imageId: 8,
             specifications: [
-                { name: "kind", value: "laptop" },
-                { name: "ram", value: "8 GB" },
-                { name: "configuration", value: "8 GB RAM" },
+                { specificationId: 1, name: "kind", value: "laptop" },
+                { specificationId: 5, name: "ram", value: "8 GB" },
+                { specificationId: 3, name: "configuration", value: "8 GB RAM" },
             ],
         },
         {
@@ -47,9 +56,9 @@ const product = {
             quantity: 3,
             imageId: 9,
             specifications: [
-                { name: "kind", value: "laptop" },
-                { name: "ram", value: "16 GB" },
-                { name: "configuration", value: "16 GB RAM" },
+                { specificationId: 1, name: "kind", value: "laptop" },
+                { specificationId: 6, name: "ram", value: "16 GB" },
+                { specificationId: 4, name: "configuration", value: "16 GB RAM" },
             ],
         },
     ],
@@ -130,12 +139,13 @@ describe("catalog API contract", () => {
         const { catalog } = setup();
         const detail = await catalog.detail("7");
         expect(detail.defaultVariantId).toBe(12);
+        expect(detail.specificationOptions).toContainEqual({ specificationId: 7, key: "ram", label: "RAM", value: "32 GB" });
         expect(detail.variants[0]).toMatchObject({
             id: 11,
             imageId: 8,
             specifications: [
-                { key: "configuration", value: "8 GB RAM" },
-                { key: "ram", value: "8 GB" },
+                { specificationId: 3, key: "configuration", value: "8 GB RAM" },
+                { specificationId: 5, key: "ram", value: "8 GB" },
             ],
         });
         expect(detail.variants[1]).toMatchObject({

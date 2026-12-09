@@ -1,4 +1,10 @@
 import type { Database, Page, ProductSummary } from "@/shared/types/database";
+export interface VariantSpecification {
+    specificationId: number;
+    key: string;
+    label: string;
+    value: string;
+}
 export interface ProductVariant {
     id: number;
     sku: string;
@@ -7,7 +13,7 @@ export interface ProductVariant {
     promotionCode?: string | null;
     quantity: number;
     imageId: number | null;
-    specifications: ProductSummary["specifications"];
+    specifications: VariantSpecification[];
 }
 
 export const catalogSorts = [
@@ -45,6 +51,7 @@ export interface ProductReview {
     createdAt: string;
 }
 export interface ProductDetail extends ProductSummary {
+    specificationOptions: VariantSpecification[];
     defaultVariantId: number | null;
     description: string;
     variants: ProductVariant[];

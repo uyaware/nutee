@@ -86,10 +86,22 @@ test("restores the requested variant from the URL", async ({ page }) => {
     await expect(page.getByText("Giá bán", { exact: true }).locator("..")).toContainText("10.000.000");
 });
 
+test("shows predefined metadata values while disabling values without a matching variant", async ({ page }) => {
+    const data = structuredClone(product);
+    data.specificationOptions.push({ specificationId: 5, name: "ram", value: "32 GB" });
+    await openProduct(page, data);
+    await expect(page.getByRole("group", { name: "RAM" }).getByRole("button", { name: "32 GB" })).toBeDisabled();
+    await expect(page.getByRole("group", { name: "RAM" }).getByRole("button", { name: "16 GB" })).toHaveAttribute("aria-pressed", "true");
+});
+
 test("updates the selected variant image after resolving three specification groups", async ({ page }) => {
     const data = structuredClone(product);
+    data.specificationOptions.push(
+        { specificationId: 5, name: "storage", value: "256 GB" },
+        { specificationId: 6, name: "storage", value: "512 GB" },
+    );
     for (const variant of data.variants) {
-        variant.specifications.push({ name: "storage", value: variant.id === 12 ? "512 GB" : "256 GB" });
+        variant.specifications.push({ specificationId: variant.id === 12 ? 6 : 5, name: "storage", value: variant.id === 12 ? "512 GB" : "256 GB" });
     }
     await openProduct(page, data);
     const ram8 = page.getByRole("group", { name: "RAM" }).getByRole("button", { name: "8 GB" });

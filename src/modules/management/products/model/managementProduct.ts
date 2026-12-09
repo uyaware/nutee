@@ -1,5 +1,5 @@
 export type ProductImage = { id: number; url: string; primary: boolean };
-export type Specification = { name: string; value: string };
+export type Specification = { specificationId: number; name: string; value: string };
 export type ProductVariant = { id: number; sku: string; price: number; quantity: number; imageId: number | null; specifications: Specification[] };
 export type ManagementProduct = {
     id: number;
@@ -12,6 +12,7 @@ export type ManagementProduct = {
     updatedAt: string;
     images: ProductImage[];
     variants: ProductVariant[];
+    specificationOptions: Specification[];
 };
 export type ProductSummary = Pick<ManagementProduct, "id" | "name" | "published" | "updatedAt"> & {
     imageUrl: string | null;

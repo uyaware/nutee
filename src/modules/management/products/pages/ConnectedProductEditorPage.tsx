@@ -57,6 +57,7 @@ import type {
 } from "@/modules/management/products/model/managementProduct";
 import { ErrorState, LoadingState } from "@/shared/components/Feedback";
 import { reportSuccessToast } from "@/shared/lib/successToast";
+import { ProductSpecificationsEditor } from "@/modules/management/products/components/ProductSpecificationsEditor";
 
 export default function ConnectedProductEditorPage() {
     const { id } = useParams();
@@ -320,6 +321,7 @@ function ProductEditor({
                     </Button>
                 </AdminSection>
             </Stack>
+            {product && <ProductSpecificationsEditor product={product} onSaved={refresh} />}
             {product && (
                     <AdminSection title="Ảnh sản phẩm" description="Chọn ảnh chính và quản lý ảnh dùng cho các biến thể.">
                         {primary.isError && <ErrorState error={primary.error} />}
@@ -493,9 +495,14 @@ function VariantDialog({
     const [quantity, setQuantity] = useState(String(variant?.quantity ?? 0));
     const [submitted, setSubmitted] = useState(false);
     const [imageId, setImageId] = useState(variant?.imageId?.toString() ?? "");
-    const [specs, setSpecs] = useState<Specification[]>(
-        variant?.specifications ?? [],
-    );
+    const [selected, setSelected] = useState<Record<string, string>>(Object.fromEntries(
+        (variant?.specifications ?? []).map((spec) => [spec.name, String(spec.specificationId)]),
+    ));
+    const groups = new Map<string, Specification[]>();
+    for (const option of product.specificationOptions) {
+        groups.set(option.name, [...(groups.get(option.name) ?? []), option]);
+    }
+    const complete = [...groups].every(([name, options]) => options.some((option) => String(option.specificationId) === selected[name]));
     const numberError = (value: string, label: string) => {
         if (!value.trim()) return `Nhập ${label}.`;
         const number = Number(value);
@@ -517,7 +524,7 @@ function VariantDialog({
                         quantity: Number(quantity),
                         expectedQuantity: variant?.quantity ?? null,
                         imageId: imageId ? Number(imageId) : null,
-                        specifications: specs,
+                        specificationIds: [...groups.keys()].map((name) => Number(selected[name])),
                     },
                 },
             ),
@@ -535,7 +542,7 @@ function VariantDialog({
                 onSubmit={(event) => {
                     event.preventDefault();
                     setSubmitted(true);
-                    if (sku.trim() && !priceError && !quantityError && specs.every((spec) => spec.name.trim() && spec.value.trim())) {
+                    if (sku.trim() && !priceError && !quantityError && complete) {
                         save.mutate();
                     }
                 }}
@@ -593,75 +600,17 @@ function VariantDialog({
                             ))}
                         </Stack>
                         <Typography>Thông số</Typography>
-                        {specs.map((spec, index) => (
-                            <Stack key={index} direction="row" gap={1}>
-                                <TextField
-                                    required
-                                    label="Tên"
-                                    value={spec.name}
-                                    error={submitted && !spec.name.trim()}
-                                    helperText={submitted && !spec.name.trim() ? "Nhập tên thông số." : undefined}
-                                    onChange={(event) =>
-                                        setSpecs((current) =>
-                                            current.map((item, i) =>
-                                                i === index
-                                                    ? {
-                                                          ...item,
-                                                          name: event.target
-                                                              .value,
-                                                      }
-                                                    : item,
-                                            ),
-                                        )
-                                    }
-                                />
-                                <TextField
-                                    required
-                                    label="Giá trị"
-                                    value={spec.value}
-                                    error={submitted && !spec.value.trim()}
-                                    helperText={submitted && !spec.value.trim() ? "Nhập giá trị thông số." : undefined}
-                                    onChange={(event) =>
-                                        setSpecs((current) =>
-                                            current.map((item, i) =>
-                                                i === index
-                                                    ? {
-                                                          ...item,
-                                                          value: event.target
-                                                              .value,
-                                                      }
-                                                    : item,
-                                            ),
-                                        )
-                                    }
-                                />
-                                <Button
-                                    color="error"
-                                    startIcon={<DeleteOutlineRounded />}
-                                    onClick={() =>
-                                        setSpecs((current) =>
-                                            current.filter(
-                                                (_, i) => i !== index,
-                                            ),
-                                        )
-                                    }
-                                >
-                                    Xóa
-                                </Button>
-                            </Stack>
+                        {[...groups].map(([name, options]) => (
+                            <TextField key={name} required select label={name}
+                                value={selected[name] ?? ""}
+                                error={submitted && !selected[name]}
+                                helperText={submitted && !selected[name] ? "Chọn một giá trị cho nhóm thông số này." : undefined}
+                                onChange={(event) => setSelected((current) => ({ ...current, [name]: event.target.value }))}>
+                                {options.map((option) => (
+                                    <MenuItem key={option.specificationId} value={String(option.specificationId)}>{option.value}</MenuItem>
+                                ))}
+                            </TextField>
                         ))}
-                        <Button
-                            onClick={() =>
-                                setSpecs((current) => [
-                                    ...current,
-                                    { name: "", value: "" },
-                                ])
-                            }
-                            startIcon={<AddRounded />}
-                            sx={{ alignSelf: "flex-start" }}
-                        >
-                            Thêm thông số
-                        </Button>
                     </Stack>
                 </DialogContent>
                 <DialogActions>

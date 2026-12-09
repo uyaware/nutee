@@ -257,10 +257,10 @@ export default function ProductDetailPage() {
         choice?.key === choiceKey
             ? choice.values
             : initialVariantSelection(detail.variants, initialVariant?.id);
-    const groups = specificationGroups(detail.variants);
+    const groups = specificationGroups(detail.variants, detail.specificationOptions);
     const candidates = matchingVariants(detail.variants, values);
     const complete = candidates.filter((item) =>
-        isVariantSelectionComplete(item, values),
+        isVariantSelectionComplete(item, values, detail.specificationOptions),
     );
     const variant =
         candidates.length === 1 && complete.length === 1
@@ -445,30 +445,30 @@ export default function ProductDetailPage() {
                                     useFlexGap
                                     flexWrap="wrap"
                                 >
-                                    {group.values.map((value) => (
+                                    {group.values.map(({ specificationId, value }) => (
                                         <Button
-                                            key={value}
+                                            key={specificationId}
                                             variant={
-                                                values[group.key] === value
+                                                values[group.key] === String(specificationId)
                                                     ? "contained"
                                                     : "outlined"
                                             }
                                             aria-pressed={
-                                                values[group.key] === value
+                                                values[group.key] === String(specificationId)
                                             }
                                             disabled={
                                                 !isVariantOptionAvailable(
                                                     detail.variants,
                                                     values,
                                                     group.key,
-                                                    value,
+                                                    String(specificationId),
                                                 )
                                             }
                                             onClick={() => {
                                                 const next = { ...values };
-                                                if (next[group.key] === value)
+                                                if (next[group.key] === String(specificationId))
                                                     delete next[group.key];
-                                                else next[group.key] = value;
+                                                else next[group.key] = String(specificationId);
                                                 setChoice({
                                                     key: choiceKey,
                                                     values: next,
@@ -482,10 +482,10 @@ export default function ProductDetailPage() {
                                                 py: 0.5,
                                                 textTransform: "none",
                                                 ...(theme.palette.mode === "dark" && {
-                                                    color: values[group.key] === value ? "#102139" : "#e3edff",
-                                                    bgcolor: values[group.key] === value ? "#a9c9ff" : "#293e5d",
+                                                    color: values[group.key] === String(specificationId) ? "#102139" : "#e3edff",
+                                                    bgcolor: values[group.key] === String(specificationId) ? "#a9c9ff" : "#293e5d",
                                                     borderColor: "#7894be",
-                                                    "&:hover": { bgcolor: values[group.key] === value ? "#c2d9ff" : "#385578" },
+                                                    "&:hover": { bgcolor: values[group.key] === String(specificationId) ? "#c2d9ff" : "#385578" },
                                                     "&.Mui-disabled": { color: "#8492a7", bgcolor: "#1a2637", borderColor: "#394a61" },
                                                 }),
                                             })}
